@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/agentnameservice/ans-sdk-java/compare/v0.2.2...v0.2.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **transparency:** add X509-DV-CLIENT cert type and enforce version-matched badge selection ([#126](https://github.com/agentnameservice/ans-sdk-java/issues/126)) ([161c6e0](https://github.com/agentnameservice/ans-sdk-java/commit/161c6e0826f08ccc520d9437acc6985e8ad6ea7c))
+
 ## [0.2.2](https://github.com/agentnameservice/ans-sdk-java/compare/v0.2.1...v0.2.2) (2026-12-15)
 
 

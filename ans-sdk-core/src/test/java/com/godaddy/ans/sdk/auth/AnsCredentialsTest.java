@@ -2,6 +2,9 @@ package com.godaddy.ans.sdk.auth;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,6 +13,28 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Unit tests for AnsCredentials.
  */
 class AnsCredentialsTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"example-pat", "example.access.token", "aZ09-._~+/=="})
+    void shouldPreserveRawBearerToken(String token) {
+        AnsCredentials credentials = AnsCredentials.ofBearer(token);
+
+        assertThat(credentials.getType()).isEqualTo(AnsCredentials.CredentialType.BEARER);
+        assertThat(credentials.getToken()).isEqualTo(token);
+        assertThat(credentials.getApiKey()).isNull();
+        assertThat(credentials.getApiSecret()).isNull();
+        assertThat(credentials.toAuthorizationHeader()).isEqualTo("Bearer " + token);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "Bearer example-pat", " leading", "trailing ", "a b", "a\tb", "a\rb",
+        "a\nb", "a\u0000b", "abc:xyz", "café", "=", "a=b"})
+    void shouldRejectInvalidBearerTokensWithoutDisclosingThem(String token) {
+        assertThatThrownBy(() -> AnsCredentials.ofBearer(token))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Expected a raw Bearer token without a scheme prefix");
+    }
 
     @Test
     @DisplayName("Should create JWT credentials")
@@ -96,9 +121,10 @@ class AnsCredentialsTest {
     }
 
     @Test
-    @DisplayName("Credential type enum should have JWT and API_KEY")
+    @DisplayName("Credential types should include JWT, API key and Bearer")
     void credentialTypeEnumShouldHaveExpectedValues() {
         assertThat(AnsCredentials.CredentialType.values())
-            .containsExactly(AnsCredentials.CredentialType.JWT, AnsCredentials.CredentialType.API_KEY);
+            .containsExactly(AnsCredentials.CredentialType.JWT, AnsCredentials.CredentialType.API_KEY,
+                AnsCredentials.CredentialType.BEARER);
     }
 }

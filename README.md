@@ -528,18 +528,47 @@ ConnectOptions.builder()
 
 ### Authentication
 
+For a personal access token (PAT) or OAuth 2.0 access token, pass the **raw token** to
+`BearerCredentialsProvider`, even when the access token is a JWT. Omit the `Bearer`
+prefix. The SDK adds `Authorization: Bearer <token>` to registry requests. Use a
+trusted HTTPS endpoint.
+
 ```java
-// JWT token authentication
+// Personal access token or OAuth access token
+.credentialsProvider(new BearerCredentialsProvider(token))
+
+// Resolve a rotating access token on each request
+.credentialsProvider(() -> AnsCredentials.ofBearer(tokenSupplier.get()))
+
+// SSO JWT (sso-jwt)
 .credentialsProvider(new JwtCredentialsProvider(jwtToken))
 
-// API key authentication
+// API key and secret (sso-key)
 .credentialsProvider(new ApiKeyCredentialsProvider(apiKey, apiSecret))
 
-// Environment variables (ANS_JWT_TOKEN or ANS_API_KEY + ANS_API_SECRET)
+// Resolve credentials from the environment
 .credentialsProvider(new EnvironmentCredentialsProvider())
 
 // Refreshable JWT (for long-running processes)
 .credentialsProvider(new RefreshableJwtCredentialsProvider(() -> fetchNewToken()))
+```
+
+`EnvironmentCredentialsProvider` checks credentials in this order.
+
+1. `ANS_TOKEN` for a PAT or OAuth access token
+2. `ANS_JWT_TOKEN` for an SSO JWT
+3. `ANS_API_KEY` and `ANS_API_SECRET` together
+
+If `ANS_TOKEN` is set but empty or malformed, authentication fails before the request.
+Unset it to use the other environment credentials. Explicit providers ignore these variables.
+
+With the Spring Boot starter, set `ans.credentials.type=environment` for the same lookup
+order. To require a Bearer token in OTE, add these settings to `application.properties`.
+
+```properties
+ans.environment=OTE
+ans.credentials.type=bearer
+ans.credentials.bearer-token=${ANS_TOKEN}
 ```
 
 ### Timeouts and Retries

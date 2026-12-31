@@ -10,6 +10,9 @@ import com.godaddy.ans.sdk.registration.RegistrationClient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
@@ -132,6 +135,51 @@ class AnsAutoConfigurationTest {
                     assertThat(context.getStartupFailure())
                         .rootCause()
                         .hasMessageContaining("ans.credentials.jwt-token is required");
+                });
+        }
+    }
+
+    @Nested
+    @DisplayName("Bearer credentials")
+    class BearerCredentialsTests {
+
+        private final ApplicationContextRunner bearerContext = contextRunner
+            .withPropertyValues("ans.environment=OTE", "ans.credentials.type=bearer");
+
+        @ParameterizedTest
+        @ValueSource(strings = {"example-pat", "example.access.token"})
+        void shouldUseRawBearerToken(String token) {
+            bearerContext.withPropertyValues("ans.credentials.bearer-token=" + token)
+                .run(context -> {
+                    assertThat(context).hasSingleBean(AnsCredentialsProvider.class);
+                    var provider = context.getBean(AnsConfiguration.class).getCredentialsProvider();
+                    assertThat(provider.resolveCredentials().toAuthorizationHeader()).isEqualTo("Bearer " + token);
+                });
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" "})
+        void shouldRequireBearerToken(String token) {
+            var runner = token == null ? bearerContext
+                : bearerContext.withPropertyValues("ans.credentials.bearer-token=" + token);
+            runner.run(context -> {
+                assertThat(context).hasFailed();
+                assertThat(context.getStartupFailure()).rootCause()
+                    .hasMessageContaining("ans.credentials.bearer-token is required");
+            });
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"Bearer example-pat", "example-pat:extra"})
+        void shouldRejectMalformedTokensWithoutDisclosingThem(String token) {
+            bearerContext.withPropertyValues("ans.credentials.bearer-token=" + token)
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).rootCause()
+                        .isInstanceOf(IllegalArgumentException.class)
+                        .hasMessageContaining("raw Bearer token")
+                        .hasMessageNotContaining("example-pat");
                 });
         }
     }

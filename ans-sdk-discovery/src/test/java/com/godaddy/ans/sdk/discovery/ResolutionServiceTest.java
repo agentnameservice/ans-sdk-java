@@ -1,7 +1,6 @@
 package com.godaddy.ans.sdk.discovery;
 
-import com.godaddy.ans.sdk.auth.AnsCredentials;
-import com.godaddy.ans.sdk.auth.AnsCredentialsProvider;
+import com.godaddy.ans.sdk.auth.BearerCredentialsProvider;
 import com.godaddy.ans.sdk.config.AnsConfiguration;
 import com.godaddy.ans.sdk.exception.AnsServerException;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,8 +12,6 @@ import java.lang.reflect.Method;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * Unit tests for {@link ResolutionService}.
@@ -25,15 +22,9 @@ class ResolutionServiceTest {
 
     @BeforeEach
     void setUp() {
-        AnsCredentials mockCredentials = mock(AnsCredentials.class);
-        when(mockCredentials.toAuthorizationHeader()).thenReturn("Bearer test-token");
-
-        AnsCredentialsProvider mockProvider = mock(AnsCredentialsProvider.class);
-        when(mockProvider.resolveCredentials()).thenReturn(mockCredentials);
-
         AnsConfiguration config = AnsConfiguration.builder()
             .environment(com.godaddy.ans.sdk.config.Environment.OTE)
-            .credentialsProvider(mockProvider)
+            .credentialsProvider(new BearerCredentialsProvider("test-token"))
             .baseUrl("https://api.example.com")
             .build();
 

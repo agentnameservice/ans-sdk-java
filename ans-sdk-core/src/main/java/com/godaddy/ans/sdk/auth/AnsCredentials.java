@@ -1,9 +1,14 @@
 package com.godaddy.ans.sdk.auth;
 
+import java.util.function.Function;
+import java.util.regex.Pattern;
+
 /**
  * Represents credentials for authenticating with the ANS API.
  */
 public final class AnsCredentials {
+
+    private static final Pattern BEARER_TOKEN = Pattern.compile("[A-Za-z0-9._~+/-]+=*");
 
     private final CredentialType type;
     private final String token;
@@ -28,6 +33,20 @@ public final class AnsCredentials {
             throw new IllegalArgumentException("JWT token cannot be null or blank");
         }
         return new AnsCredentials(CredentialType.JWT, token, null, null);
+    }
+
+    /**
+     * Creates Bearer credentials for a personal access token (PAT) or OAuth access token.
+     *
+     * @param token the raw token without the {@code Bearer} prefix
+     * @return credentials that preserve the token as supplied
+     * @throws IllegalArgumentException if the token is null or violates RFC 6750 section 2.1
+     */
+    public static AnsCredentials ofBearer(String token) {
+        if (token == null || !BEARER_TOKEN.matcher(token).matches()) {
+            throw new IllegalArgumentException("Expected a raw Bearer token without a scheme prefix");
+        }
+        return new AnsCredentials(CredentialType.BEARER, token, null, null);
     }
 
     /**
@@ -57,9 +76,9 @@ public final class AnsCredentials {
     }
 
     /**
-     * Returns the JWT token (only for JWT credentials).
+     * Returns the raw token without its authorization scheme.
      *
-     * @return the JWT token, or null if not JWT credentials
+     * @return the JWT or Bearer token, or null for API key credentials
      */
     public String getToken() {
         return token;
@@ -89,17 +108,24 @@ public final class AnsCredentials {
      * @return the authorization header value
      */
     public String toAuthorizationHeader() {
-        return switch (type) {
-            case JWT -> "sso-jwt " + token;
-            case API_KEY -> "sso-key " + apiKey + ":" + apiSecret;
-        };
+        return type.formatHeader.apply(this);
     }
 
     /**
      * The type of credentials.
      */
     public enum CredentialType {
-        JWT,
-        API_KEY
+        /** An SSO JWT sent with the {@code sso-jwt} scheme. */
+        JWT(credentials -> "sso-jwt " + credentials.token),
+        /** An API key and secret sent with the {@code sso-key} scheme. */
+        API_KEY(credentials -> "sso-key " + credentials.apiKey + ":" + credentials.apiSecret),
+        /** A PAT or OAuth access token sent with the {@code Bearer} scheme. */
+        BEARER(credentials -> "Bearer " + credentials.token);
+
+        private final Function<AnsCredentials, String> formatHeader;
+
+        CredentialType(Function<AnsCredentials, String> formatHeader) {
+            this.formatHeader = formatHeader;
+        }
     }
 }

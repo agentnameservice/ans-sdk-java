@@ -8,6 +8,7 @@ package com.godaddy.ans.sdk.auth;
  *
  * <p>Implementations include:</p>
  * <ul>
+ *   <li>{@link BearerCredentialsProvider} - Personal access token or OAuth access token</li>
  *   <li>{@link JwtCredentialsProvider} - Static JWT token</li>
  *   <li>{@link ApiKeyCredentialsProvider} - API key and secret</li>
  *   <li>{@link EnvironmentCredentialsProvider} - From environment variables</li>

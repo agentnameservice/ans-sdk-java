@@ -2,6 +2,7 @@ package com.godaddy.ans.sdk.spring;
 
 import com.godaddy.ans.sdk.auth.ApiKeyCredentialsProvider;
 import com.godaddy.ans.sdk.auth.AnsCredentialsProvider;
+import com.godaddy.ans.sdk.auth.BearerCredentialsProvider;
 import com.godaddy.ans.sdk.auth.EnvironmentCredentialsProvider;
 import com.godaddy.ans.sdk.auth.JwtCredentialsProvider;
 import com.godaddy.ans.sdk.config.AnsConfiguration;
@@ -42,10 +43,17 @@ public class AnsAutoConfiguration {
 
         if (creds.getType() == null) {
             throw new IllegalStateException(
-                "ans.credentials.type is required. Supported values: jwt, api-key, environment");
+                "ans.credentials.type is required. Use bearer, jwt, api-key, or environment.");
         }
 
         switch (creds.getType()) {
+            case BEARER:
+                if (creds.getBearerToken() == null || creds.getBearerToken().isBlank()) {
+                    throw new IllegalStateException(
+                        "ans.credentials.bearer-token is required when credentials type is bearer");
+                }
+                return new BearerCredentialsProvider(creds.getBearerToken());
+
             case JWT:
                 if (creds.getJwtToken() == null || creds.getJwtToken().isBlank()) {
                     throw new IllegalStateException(

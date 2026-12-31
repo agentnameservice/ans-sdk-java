@@ -2,6 +2,7 @@ package com.godaddy.ans.sdk.discovery;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
+import com.godaddy.ans.sdk.auth.BearerCredentialsProvider;
 import com.godaddy.ans.sdk.auth.JwtCredentialsProvider;
 import com.godaddy.ans.sdk.config.AnsConfiguration;
 import com.godaddy.ans.sdk.config.Environment;
@@ -13,6 +14,8 @@ import com.godaddy.ans.sdk.exception.AnsServerException;
 import com.godaddy.ans.sdk.exception.AnsValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
@@ -22,6 +25,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.havingExactly;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
@@ -136,6 +142,25 @@ class DiscoveryClientTest {
     }
 
     // ==================== Resolution Success Tests ====================
+
+    @ParameterizedTest
+    @ValueSource(strings = {"example-pat", "example.access.token"})
+    void shouldSendOneBearerHeaderOnBothResolutionRequests(String token, WireMockRuntimeInfo server) {
+        String baseUrl = server.getHttpBaseUrl();
+        var resolution = urlEqualTo("/v1/agents/resolution");
+        var details = urlEqualTo("/v1/agents/" + TEST_AGENT_ID);
+        stubFor(post(resolution).willReturn(okJson(resolutionResponse(baseUrl))));
+        stubFor(get(details).willReturn(okJson(agentDetailsResponse())));
+        DiscoveryClient client = DiscoveryClient.builder()
+            .baseUrl(baseUrl)
+            .credentialsProvider(new BearerCredentialsProvider(token))
+            .build();
+
+        client.resolve(TEST_AGENT_HOST);
+
+        verify(1, postRequestedFor(resolution).withHeader("Authorization", havingExactly("Bearer " + token)));
+        verify(1, getRequestedFor(details).withHeader("Authorization", havingExactly("Bearer " + token)));
+    }
 
     @Test
     @DisplayName("Should resolve agent successfully")

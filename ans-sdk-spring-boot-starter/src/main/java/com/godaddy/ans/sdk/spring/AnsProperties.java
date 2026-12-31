@@ -123,7 +123,7 @@ public class AnsProperties {
     public static class Credentials {
 
         /**
-         * Credential type: jwt, api-key, or environment.
+         * Selects bearer, jwt, api-key, or environment credentials.
          */
         private CredentialType type;
 
@@ -131,6 +131,11 @@ public class AnsProperties {
          * JWT token. Used when type is jwt.
          */
         private String jwtToken;
+
+        /**
+         * Raw PAT or OAuth access token without the Bearer prefix, used when type is bearer.
+         */
+        private String bearerToken;
 
         /**
          * API key. Used when type is api-key.
@@ -158,6 +163,16 @@ public class AnsProperties {
             this.jwtToken = jwtToken;
         }
 
+        /** @return the configured raw token, or {@code null} if absent */
+        public String getBearerToken() {
+            return bearerToken;
+        }
+
+        /** @param bearerToken a PAT or OAuth access token without the scheme prefix */
+        public void setBearerToken(String bearerToken) {
+            this.bearerToken = bearerToken;
+        }
+
         public String getApiKey() {
             return apiKey;
         }
@@ -179,11 +194,13 @@ public class AnsProperties {
      * Supported credential types.
      */
     public enum CredentialType {
-        /** JWT bearer token. */
+        /** SSO JWT sent with the sso-jwt scheme. */
         JWT,
         /** API key + secret pair. */
         API_KEY,
-        /** Read credentials from environment variables (ANS_JWT_TOKEN or ANS_API_KEY + ANS_API_SECRET). */
-        ENVIRONMENT
+        /** Read ANS_TOKEN, ANS_JWT_TOKEN, or the ANS_API_KEY and ANS_API_SECRET pair. */
+        ENVIRONMENT,
+        /** Personal access token or OAuth access token sent with the Bearer scheme. */
+        BEARER
     }
 }
